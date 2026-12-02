@@ -1,0 +1,469 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SLAS GPS Tracker</title>
+
+  <!-- Leafletの地図ライブラリ -->
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+  >
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <style>
+    body {
+      font-family: sans-serif;
+      margin: 20px;
+      background: #f5f6f8;
+    }
+
+    h1 {
+      font-size: 25px;
+    }
+
+    button {
+      padding: 12px 20px;
+      margin: 5px;
+      cursor: pointer;
+      border: none;
+      border-radius: 6px;
+      background: #2563eb;
+      color: white;
+      font-size: 15px;
+    }
+
+    button:disabled {
+      background: #999;
+    }
+
+    #map {
+      width: 100%;
+      height: 500px;
+      margin-top: 20px;
+      border-radius: 8px;
+    }
+
+    #result {
+      background: white;
+      padding: 15px;
+      border-radius: 8px;
+      line-height: 1.8;
+      white-space: pre-wrap;
+    }
+
+    #log {
+      background: #222;
+      color: #8df58d;
+      padding: 12px;
+      height: 100px;
+      overflow-y: auto;
+      font-size: 12px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <h1>SLAS GPS Tracker</h1>
+
+  <p>SLAS受信機の位置情報を地図に表示します</p>
+
+  <button id="connectSerial">USB接続</button>
+  <button id="connectBluetooth">Bluetooth接続（BLE / UART）</button>
+  <button id="disconnect" disabled>切断</button>
+  <p>BluetoothはBLEのUARTサービス（Nordic UART Service）を使用します。Bluetooth Classicや別のUUIDを使う受信機には対応していません。</p>
+
+  <h3>測位情報</h3>
+  <div id="result">
+    まだ位置情報がありません
+  </div>
+
+  <h3>NMEAデータ</h3>
+  <pre id="log"></pre>
+
+  <h3>現在位置・移動経路</h3>
+  <button id="followToggle" type="button">追従: ON</button>
+  <div id="map"></div>
+
+  <script>
+    // 地図を初期化
+    const map = L.map("map").setView([37.9, 139.0], 10);
+
+    // OpenStreetMapを背景地図に使用
+    L.tileLayer(
+      "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+      {
+        maxZoom: 19,
+        attribution: "&copy; OpenStreetMap contributors"
+      }
+    ).addTo(map);
+
+    // マーカーと移動経路
+    let marker = null;
+    let positions = [];
+    let followEnabled = true;
+    let hasCenteredOnPosition = false;
+    const minRoutePointDistanceMeters = 1.5;
+    const maxRoutePoints = 5000;
+    let route = L.polyline([], {
+      color: "blue",
+      weight: 4
+    }).addTo(map);
+
+    let port = null;
+    let reader = null;
+    let keepReading = false;
+    let bluetoothDevice = null;
+    let bluetoothCharacteristic = null;
+    const logLines = [];
+    const maxLogLines = 200;
+    let logRenderTimer = null;
+
+    const bluetoothServiceUuid = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
+    const bluetoothNotifyUuid = "6e400003-b5a3-f393-e0a9-e50e24dcca9e";
+
+    const result = document.getElementById("result");
+    const log = document.getElementById("log");
+    const connectSerialButton = document.getElementById("connectSerial");
+    const connectBluetoothButton = document.getElementById("connectBluetooth");
+    const disconnectButton = document.getElementById("disconnect");
+    const followToggleButton = document.getElementById("followToggle");
+
+    function setFollowEnabled(enabled) {
+      followEnabled = enabled;
+      followToggleButton.textContent = "追従: " + (enabled ? "ON" : "OFF");
+    }
+
+    followToggleButton.addEventListener("click", () => {
+      setFollowEnabled(!followEnabled);
+      if (followEnabled && marker !== null) {
+        map.panTo(marker.getLatLng());
+      }
+    });
+
+    map.on("dragstart", () => {
+      if (followEnabled) {
+        setFollowEnabled(false);
+      }
+    });
+
+    // NMEAの緯度・経度を10進数に変換
+    function nmeaToDecimal(value, direction) {
+      if (!/^\d+(?:\.\d+)?$/.test(value)) return NaN;
+      if (!["N", "S", "E", "W"].includes(direction)) return NaN;
+
+      const degreeDigits = direction === "N" || direction === "S" ? 2 : 3;
+      const degrees = Number(value.slice(0, degreeDigits));
+      const minutes = Number(value.slice(degreeDigits));
+      const maxDegrees = degreeDigits === 2 ? 90 : 180;
+
+      if (!Number.isFinite(degrees) ||
+          !Number.isFinite(minutes) ||
+          minutes < 0 ||
+          minutes >= 60 ||
+          degrees > maxDegrees ||
+          (degrees === maxDegrees && minutes > 0)) {
+        return NaN;
+      }
+
+      let decimal = degrees + minutes / 60;
+
+      if (direction === "S" || direction === "W") {
+        decimal = -decimal;
+      }
+
+      return decimal;
+    }
+
+    function distanceMeters(first, second) {
+      const radians = (degrees) => degrees * Math.PI / 180;
+      const latitudeDelta = radians(second[0] - first[0]);
+      const longitudeDelta = radians(second[1] - first[1]);
+      const firstLatitude = radians(first[0]);
+      const secondLatitude = radians(second[0]);
+      const a = Math.sin(latitudeDelta / 2) ** 2 +
+        Math.cos(firstLatitude) * Math.cos(secondLatitude) *
+        Math.sin(longitudeDelta / 2) ** 2;
+
+      return 6371000 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    // GGAデータを解析
+    function parseGga(line) {
+      const fields = line.split(",");
+
+      if (!fields[0].endsWith("GGA")) return null;
+      if (fields.length < 12) return null;
+
+      const fixQuality = Number(fields[6]);
+      if (!Number.isFinite(fixQuality) || fixQuality < 0) return null;
+
+      const latitude = nmeaToDecimal(fields[2], fields[3]);
+      const longitude = nmeaToDecimal(fields[4], fields[5]);
+
+      if (!Number.isFinite(latitude) ||
+          !Number.isFinite(longitude)) {
+        return null;
+      }
+
+      return {
+        utcTime: fields[1],
+        latitude: latitude,
+        longitude: longitude,
+        fixQuality: fixQuality,
+        satellites: Number(fields[7]),
+        hdop: Number(fields[8]),
+        altitude: Number(fields[9])
+      };
+    }
+
+    // 地図と測位情報を更新
+    function updatePosition(gga) {
+      const latLng = [gga.latitude, gga.longitude];
+      const previousPosition = positions[positions.length - 1];
+      const movedEnough = previousPosition === undefined ||
+        distanceMeters(previousPosition, latLng) >= minRoutePointDistanceMeters;
+
+      if (marker === null) {
+        marker = L.marker(latLng, {
+          opacity: gga.fixQuality === 0 ? 0.55 : 1
+        }).addTo(map);
+      } else {
+        marker.setLatLng(latLng);
+        marker.setOpacity(gga.fixQuality === 0 ? 0.55 : 1);
+      }
+
+      if (movedEnough) {
+        positions.push(latLng);
+        if (positions.length > maxRoutePoints) {
+          positions.shift();
+        }
+        route.setLatLngs(positions);
+      }
+
+      route.setStyle(gga.fixQuality === 0
+        ? { color: "#d97706", dashArray: "6 6" }
+        : { color: "blue", dashArray: null });
+
+      if (followEnabled) {
+        if (!hasCenteredOnPosition) {
+          map.setView(latLng, 17);
+          hasCenteredOnPosition = true;
+        } else {
+          map.panTo(latLng, { animate: true, duration: 0.5 });
+        }
+      }
+
+      result.textContent =
+        (gga.fixQuality === 0
+          ? "警告: 未測位の参考座標です。実際の現在地とは限りません。\n"
+          : "") +
+        "受信更新: " + new Date().toLocaleTimeString() + "\n" +
+        "UTC時刻: " + gga.utcTime + "\n" +
+        "緯度: " + gga.latitude.toFixed(7) + "\n" +
+        "経度: " + gga.longitude.toFixed(7) + "\n" +
+        "測位品質: " + gga.fixQuality + "\n" +
+        "衛星数: " + gga.satellites + "\n" +
+        "HDOP: " + gga.hdop + "\n" +
+        "高度: " + gga.altitude + " m";
+    }
+
+    // NMEAの1行を処理
+    function processLine(line) {
+      line = line.trim();
+
+      if (!line.startsWith("$")) return;
+
+      logLines.push(line);
+      if (logLines.length > maxLogLines) {
+        logLines.shift();
+      }
+      if (logRenderTimer === null) {
+        logRenderTimer = setTimeout(() => {
+          log.textContent = logLines.join("\n");
+          log.scrollTop = log.scrollHeight;
+          logRenderTimer = null;
+        }, 100);
+      }
+
+      // GGA以外は無視
+      const fields = line.split(",");
+      if (!fields[0].endsWith("GGA")) return;
+
+      const gga = parseGga(line);
+      if (gga === null) {
+        if (Number(fields[6]) === 0) {
+          result.textContent =
+            "NMEA受信中 / 測位待ち\n" +
+            "未測位ですが、地図に表示できる座標がありません。";
+        }
+        return;
+      }
+
+      updatePosition(gga);
+    }
+
+    // USBシリアル接続
+    connectSerialButton.addEventListener("click", async () => {
+      if (!("serial" in navigator)) {
+        alert("このブラウザはWeb Serial APIに対応していません。ChromeまたはEdgeを使用してください。");
+        return;
+      }
+
+      try {
+        connectSerialButton.disabled = true;
+        connectBluetoothButton.disabled = true;
+        port = await navigator.serial.requestPort();
+
+        // PDFのQZ1接続例に合わせた速度と、短時間の読み取り遅延に備えたバッファ
+        const serialOptions = { baudRate: 115200, bufferSize: 8192 };
+        await port.open(serialOptions);
+
+        disconnectButton.disabled = false;
+
+        keepReading = true;
+
+        const decoder = new TextDecoder();
+        let buffer = "";
+
+        while (keepReading) {
+          if (!port.readable) {
+            await port.close();
+            if (!keepReading) break;
+            await port.open(serialOptions);
+          }
+
+          reader = port.readable.getReader();
+
+          try {
+            while (keepReading) {
+              const { value, done } = await reader.read();
+
+              if (done) break;
+
+              buffer += decoder.decode(value, { stream: true });
+
+              const lines = buffer.split(/\r?\n/);
+
+              buffer = lines.pop() || "";
+
+              for (const line of lines) {
+                processLine(line);
+              }
+            }
+          } catch (error) {
+            if (error.name !== "BufferOverrunError") throw error;
+
+            buffer = "";
+            console.warn("Serial input buffer overrun; resuming reception.", error);
+            result.textContent =
+              "USB受信データが一時的に処理しきれず、一部欠落しました。\n" +
+              "受信を再開しています。改善しない場合は通信速度を確認してください。";
+          } finally {
+            reader.releaseLock();
+            reader = null;
+          }
+        }
+
+      } catch (error) {
+        console.error(error);
+        alert("接続エラー: " + error.message);
+      } finally {
+        keepReading = false;
+        connectSerialButton.disabled = false;
+        connectBluetoothButton.disabled = false;
+        disconnectButton.disabled = true;
+
+        if (port) {
+          try {
+            await port.close();
+          } catch (error) {
+            console.error(error);
+          }
+          port = null;
+        }
+      }
+    });
+
+    // BLE UART (Nordic UART Service) 接続
+    connectBluetoothButton.addEventListener("click", async () => {
+      if (!("bluetooth" in navigator)) {
+        alert("このブラウザはWeb Bluetoothに対応していません。HTTPSまたはlocalhost上のChrome/Edgeを使用してください。");
+        return;
+      }
+
+      connectSerialButton.disabled = true;
+      connectBluetoothButton.disabled = true;
+
+      try {
+        bluetoothDevice = await navigator.bluetooth.requestDevice({
+          acceptAllDevices: true,
+          optionalServices: [bluetoothServiceUuid]
+        });
+
+        bluetoothDevice.addEventListener("gattserverdisconnected", () => {
+          bluetoothCharacteristic = null;
+          bluetoothDevice = null;
+          connectSerialButton.disabled = false;
+          connectBluetoothButton.disabled = false;
+          disconnectButton.disabled = true;
+        }, { once: true });
+
+        const server = await bluetoothDevice.gatt.connect();
+        const service = await server.getPrimaryService(bluetoothServiceUuid);
+        bluetoothCharacteristic = await service.getCharacteristic(bluetoothNotifyUuid);
+
+        let buffer = "";
+        const decoder = new TextDecoder();
+        bluetoothCharacteristic.addEventListener("characteristicvaluechanged", (event) => {
+          const characteristic = event.target;
+          if (!characteristic.value) return;
+
+          buffer += decoder.decode(characteristic.value, { stream: true });
+          const lines = buffer.split(/\r?\n/);
+          buffer = lines.pop() || "";
+
+          for (const line of lines) {
+            processLine(line);
+          }
+        });
+
+        await bluetoothCharacteristic.startNotifications();
+        disconnectButton.disabled = false;
+      } catch (error) {
+        console.error(error);
+        if (bluetoothDevice && bluetoothDevice.gatt && bluetoothDevice.gatt.connected) {
+          bluetoothDevice.gatt.disconnect();
+        }
+        bluetoothDevice = null;
+        bluetoothCharacteristic = null;
+        connectSerialButton.disabled = false;
+        connectBluetoothButton.disabled = false;
+        disconnectButton.disabled = true;
+        if (error.name !== "NotFoundError") {
+          alert("Bluetooth接続エラー: " + error.message);
+        }
+      }
+    });
+
+    // 接続を終了
+    disconnectButton.addEventListener("click", async () => {
+      keepReading = false;
+
+      if (reader) {
+        await reader.cancel();
+      }
+
+      if (bluetoothDevice && bluetoothDevice.gatt && bluetoothDevice.gatt.connected) {
+        bluetoothDevice.gatt.disconnect();
+      }
+    });
+
+  </script>
+
+</body>
+</html>
