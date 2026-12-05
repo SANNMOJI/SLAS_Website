@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SLAS GPS Tracker</title>
+  <title>自動除雪機</title>
 
   <!-- Leafletの地図ライブラリ -->
   <link
@@ -76,7 +76,61 @@
       text-align: center;
     }
 
-    h1 + p {
+    .site-header {
+      position: relative;
+      padding-top: 44px;
+    }
+
+    .site-header h1 {
+      margin: 12px 0 8px;
+    }
+
+    #settingsToggle {
+      position: absolute;
+      top: 0;
+      right: 0;
+      margin: 0;
+      padding: 8px 12px;
+    }
+
+    #settingsDialog {
+      width: min(420px, calc(100vw - 32px));
+      border: 1px solid #555;
+      border-radius: 12px;
+      padding: 20px;
+      background: #202020;
+      color: #f5f5f5;
+      box-shadow: 0 12px 40px #0008;
+    }
+
+    #settingsDialog::backdrop {
+      background: #0009;
+    }
+
+    #settingsDialog form {
+      display: grid;
+      gap: 16px;
+    }
+
+    #settingsDialog label {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 4px 12px;
+      align-items: center;
+    }
+
+    #settingsDialog input[type="range"] {
+      grid-column: 1 / -1;
+      width: 100%;
+      accent-color: #e8700a;
+    }
+
+    #settingsDialog .settings-actions {
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .site-intro {
       margin: 0 0 20px;
       font-size: 18px;
       text-align: center;
@@ -99,10 +153,93 @@
 
     #map {
       width: 100%;
-      height: 500px;
+      height: min(62vh, 560px);
+      min-height: 340px;
       margin-top: 20px;
       border-radius: 8px;
       border: 1px solid #444;
+    }
+
+    #modeSwitch {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin: 12px 0;
+    }
+
+    #modeSwitch button.on {
+      outline: 2px solid #fff;
+      font-weight: 600;
+    }
+
+    #mapZoneControls {
+      margin-top: 12px;
+      padding: 12px;
+      border: 1px solid #444;
+      border-radius: 8px;
+      background: #151515;
+    }
+
+    #mapZoneControls .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    #mapPaintTools button.on {
+      outline: 2px solid #fff;
+      font-weight: 600;
+    }
+
+    #map.map-painting {
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    .snowplow-map-pin {
+      position: relative;
+      width: 24px;
+      height: 24px;
+      border: 2px solid #fff;
+      border-radius: 50% 50% 50% 0;
+      background: #e8700a;
+      box-shadow: 0 1px 5px #333;
+      transform: rotate(-45deg);
+    }
+
+    .snowplow-map-pin::after {
+      position: absolute;
+      top: 7px;
+      left: 7px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #fff;
+      content: "";
+    }
+
+    #mapZoneControls .paint-swatch {
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      margin-right: 5px;
+      border-radius: 3px;
+      vertical-align: -1px;
+    }
+
+    #mapZoneControls button {
+      margin: 0;
+      padding: 8px 12px;
+      font-size: 14px;
+    }
+
+    #mapZoneStatus {
+      min-height: 1.5em;
+      margin: 6px 0 0;
+      color: #ddd;
+      font-size: 14px;
     }
 
     #result {
@@ -124,6 +261,130 @@
       border: 1px solid #333;
     }
 
+    #snowplowDemo {
+      margin-top: 40px;
+      padding-top: 16px;
+      border-top: 1px solid #444;
+    }
+
+    #snowplowDemo h2 {
+      margin-bottom: 8px;
+      font-size: 26px;
+    }
+
+    #snowplowDemo .sub {
+      color: #ccc;
+      line-height: 1.7;
+    }
+
+    #snowplowDemo .card {
+      margin-bottom: 12px;
+      padding: 14px;
+      border: 1px solid #444;
+      border-radius: 8px;
+      background: #151515;
+    }
+
+    #snowplowDemo .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    #snowplowDemo canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 6px;
+      touch-action: none;
+      cursor: crosshair;
+      background: #d5dbe0;
+    }
+
+    #snowplowDemo button {
+      margin: 0;
+      padding: 8px 12px;
+      font-size: 14px;
+    }
+
+    #snowplowDemo button.on {
+      outline: 2px solid #fff;
+      font-weight: 600;
+    }
+
+    #snowplowDemo button.go {
+      border-color: #e8700a;
+      background: #e8700a;
+      font-weight: 600;
+    }
+
+    #snowplowDemo .sw {
+      display: inline-block;
+      width: 11px;
+      height: 11px;
+      margin-right: 4px;
+      border-radius: 3px;
+      vertical-align: -1px;
+    }
+
+    #snowplowDemo label {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      font-size: 14px;
+    }
+
+    #snowplowDemo input[type="range"] {
+      width: 120px;
+      accent-color: #e8700a;
+    }
+
+    #snowplowDemo .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 8px;
+      font-size: 14px;
+    }
+
+    #snowplowDemo .stats > div {
+      padding: 8px;
+      border-radius: 6px;
+      background: #202020;
+    }
+
+    #snowplowDemo .stats b {
+      display: block;
+      font-size: 1.05rem;
+    }
+
+    #snowplowDemo .bar {
+      height: 8px;
+      margin-top: 8px;
+      overflow: hidden;
+      border-radius: 4px;
+      background: #444;
+    }
+
+    #snowplowDemo .bar i {
+      display: block;
+      width: 0;
+      height: 100%;
+      background: #e8700a;
+    }
+
+    #snowplowDemo #msg {
+      min-height: 1.5em;
+      margin-top: 6px;
+      font-size: 14px;
+    }
+
+    #snowplowDemo .legend {
+      margin-top: 6px;
+      color: #ccc;
+      font-size: 13px;
+    }
+
     @media (max-width: 600px) {
       body {
         margin: 14px;
@@ -141,6 +402,14 @@
         height: min(60vh, 500px);
         min-height: 320px;
       }
+
+      #snowplowDemo h2 {
+        font-size: 23px;
+      }
+
+      #snowplowDemo .card {
+        padding: 10px;
+      }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -154,42 +423,136 @@
 
 <body>
 
-  <h1>SLAS GPS Tracker</h1>
+  <header class="site-header">
+    <h1>自動除雪機</h1>
+    <button id="settingsToggle" type="button" aria-haspopup="dialog" aria-controls="settingsDialog">⚙ 設定</button>
+  </header>
+  <dialog id="settingsDialog" aria-labelledby="settingsTitle">
+    <form method="dialog">
+      <h2 id="settingsTitle">除雪機の設定</h2>
+      <label>積載量
+        <input type="range" id="capacity" min="20" max="500" step="10" value="100" aria-label="積載量">
+        <span id="capacityValue">100 L</span>
+      </label>
+      <label>除雪機の速度（デモ倍率）
+        <input type="range" id="spd" min="1" max="30" value="8" aria-label="除雪機の速度">
+        <span id="spdv">8x</span>
+      </label>
+      <p>速度はデモの進行倍率です。経過時間と作業予測は実時間で表示します。</p>
+      <div class="settings-actions"><button value="close">閉じる</button></div>
+    </form>
+  </dialog>
 
-  <p>SLAS受信機の位置情報を地図に表示します</p>
+  <p class="site-intro">デモでは長岡高専グラウンドを自動除雪します。通常使用ではSLASの位置を表示します。</p>
 
-  <button id="connectSerial">USB接続</button>
-  <button id="connectBluetooth">Bluetooth接続（BLE / UART）</button>
-  <button id="disconnect" disabled>切断</button>
-  <p>BluetoothはBLEのUARTサービス（Nordic UART Service）を使用します。Bluetooth Classicや別のUUIDを使う受信機には対応していません。</p>
-
-  <h3>測位情報</h3>
-  <div id="result">
-    まだ位置情報がありません
+  <div id="modeSwitch" role="group" aria-label="使用モード">
+    <button type="button" data-mode="demo" class="on">デモモード</button>
+    <button type="button" data-mode="normal">通常使用モード</button>
   </div>
+  <p id="modeStatus" role="status" aria-live="polite">デモモード: 長岡高専グラウンドを除雪します。SLAS受信機は不要です。</p>
 
-  <h3>NMEAデータ</h3>
-  <pre id="log"></pre>
+  <div id="normalModeControls" hidden>
+    <h2>SLAS GPS Tracker</h2>
+    <p>SLAS受信機の位置情報を地図に表示します</p>
+    <button id="connectSerial">USB接続</button>
+    <button id="connectBluetooth">Bluetooth接続（BLE / UART）</button>
+    <button id="disconnect" disabled>切断</button>
+    <p>BluetoothはBLEのUARTサービス（Nordic UART Service）を使用します。Bluetooth Classicや別のUUIDを使う受信機には対応していません。</p>
 
-  <h3>現在位置・移動経路</h3>
-  <button id="followToggle" type="button">追従: ON</button>
+    <h3>測位情報</h3>
+    <div id="result">
+      まだ位置情報がありません
+    </div>
+
+    <h3>NMEAデータ</h3>
+    <pre id="log"></pre>
+
+    <h3>現在位置・移動経路</h3>
+    <button id="followToggle" type="button">追従: ON</button>
+  </div>
+  <div id="mapZoneControls">
+    <strong>除雪範囲（長岡高専グラウンド）</strong>
+    <p class="sub">除雪範囲は地図をクリックして線で囲み「範囲を確定」します。範囲内には設定した積雪深の雪があるものとして除雪します。雪置き場・消しゴムは選択後に地図をドラッグして塗ります。</p>
+    <div class="row" id="mapPaintTools">
+      <button type="button" data-paint="work"><span class="paint-swatch" style="background:#2188d8"></span>除雪範囲（線で囲む）</button>
+      <button type="button" id="finishWorkArea" hidden disabled>範囲を確定</button>
+      <button type="button" id="cancelWorkArea" hidden>線を取り消す</button>
+      <button type="button" data-paint="dump"><span class="paint-swatch" style="background:#d6a12b"></span>雪置き場</button>
+      <button type="button" data-paint="erase">消しゴム</button>
+      <label>塗りブラシ幅 <input type="range" id="mapBrush" min="2" max="20" step="2" value="10"><span id="mapBrushValue">10 m</span></label>
+      <button id="resetSnowZone" type="button">グラウンドの初期設定に戻す</button>
+    </div>
+    <p id="mapZoneStatus" role="status" aria-live="polite">除雪範囲は線で囲み、雪置き場は塗りブラシで指定できます。</p>
+    <div class="legend"><span class="paint-swatch" style="background:#2188d8"></span>未除雪 / <span class="paint-swatch" style="background:#2a8f4a"></span>除雪済み / <span class="paint-swatch" style="background:#d6a12b"></span>雪置き場</div>
+  </div>
   <div id="map"></div>
+
+  <section id="snowplowDemo" aria-labelledby="snowplowTitle">
+    <h2 id="snowplowTitle">自動除雪機デモ</h2>
+    <p class="sub">地図上で除雪範囲と雪置き場を指定し、除雪範囲全体に設定した積雪深の雪があるものとして自動除雪をシミュレーションします。</p>
+
+    <div class="card" hidden>
+      <div class="row" id="tools">
+        <button data-t="4" class="on"><span class="sw" style="background:#d11a5a"></span>敷地境界(線)</button>
+        <button data-t="1"><span class="sw" style="background:#7d8892"></span>除雪範囲</button>
+        <button data-t="2"><span class="sw" style="background:#c9a063"></span>雪置き場</button>
+        <button data-t="3"><span class="sw" style="background:#4a545e"></span>障害物</button>
+        <button data-t="0">消しゴム</button>
+        <label>ブラシ <input type="range" id="brush" min="1" max="6" value="2"></label>
+        <button id="bclose">境界を閉じる</button>
+        <button id="bclr">境界を消す</button>
+      </div>
+    </div>
+
+    <div class="card" hidden>
+      <canvas id="cv" width="600" height="396"></canvas>
+    </div>
+
+    <div class="card">
+      <div class="row" style="margin-bottom:8px">
+        <button class="go" id="run">▶ 走行開始</button>
+        <button id="rst">リセット</button>
+        <button id="smp">サンプルマップ</button>
+        <button id="clr">マップ全消去</button>
+        <label>積雪深 <input type="range" id="depth" min="3" max="30" value="10"><span id="depv">10 cm</span></label>
+        <label><input type="checkbox" id="aware" checked>通過する雪の加算を考慮して経路を選ぶ</label>
+      </div>
+      <div class="bar"><i id="pg"></i></div>
+      <div id="msg" role="status" aria-live="polite"></div>
+      <div class="stats">
+        <div>経過時間<b id="s_t">0:00</b></div>
+        <div>作業予測時間（概算）<b id="s_eta">--</b></div>
+        <div>除雪範囲の面積 / 総雪量<b id="s_z">-</b></div>
+        <div>残りの雪量<b id="s_m">-</b></div>
+        <div>除雪進捗<b id="s_p">0%</b></div>
+        <div>積載量<b id="s_l">0 / 100 L (0.0 kg)</b></div>
+        <div>運搬回数<b id="s_n">0</b></div>
+        <div>走行距離<b id="s_d">0 m</b></div>
+        <div>運搬中に落とした雪<b id="s_a">0 L</b></div>
+        <div>再除雪レーン計画<b id="s_r">0 回</b></div>
+        <div>境界手前での後退<b id="s_b">0 回</b></div>
+      </div>
+    </div>
+    <p class="sub">本体は縦72cm×横72cm(ブレード幅72cm・高さ52cm)です。積載量は設定から変更でき、雪の密度は300kg/m³として表示します。除雪範囲を往復走行し、満杯になると雪置き場へ捨てに行きます。総雪量は「除雪範囲の面積×積雪深」で決まります。除雪範囲を通るときは空荷の移動中でも必ず雪を集めるため、経路は通過する雪の量(積載量の増加)を見込んで選びます。機体が敷地の外へ出そうになったら停止せず、空荷なら後退、雪を積んでいる間は後退せずに向きを変えて、別ルートで除雪を続けます。雪を落とすのは満載で未除雪の場所を通るときだけです。</p>
+  </section>
 
   <script>
     // 地図を初期化
-    const map = L.map("map").setView([37.9, 139.0], 10);
+    const snowGround = [37.4339323, 138.8876747];
+    const map = L.map("map").setView(snowGround, 17);
 
     // OpenStreetMapを背景地図に使用
     L.tileLayer(
       "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
       {
-        maxZoom: 19,
+        maxNativeZoom: 19,
+        maxZoom: 22,
         attribution: "&copy; OpenStreetMap contributors"
       }
     ).addTo(map);
 
     // マーカーと移動経路
-    let marker = null;
+    let marker = L.marker(snowGround).addTo(map).bindTooltip("SLAS位置（未受信）");
     let positions = [];
     let followEnabled = true;
     let hasCenteredOnPosition = false;
@@ -309,19 +672,21 @@
 
     // 地図と測位情報を更新
     function updatePosition(gga) {
+      if (window.operatingMode === "demo") return;
       const latLng = [gga.latitude, gga.longitude];
+      if (gga.fixQuality === 0) {
+        result.textContent =
+          "警告: 未測位の参考座標です。地図のピンと移動経路は更新していません。\n" +
+          "受信更新: " + new Date().toLocaleTimeString() + "\n" +
+          "UTC時刻: " + gga.utcTime;
+        return;
+      }
       const previousPosition = positions[positions.length - 1];
       const movedEnough = previousPosition === undefined ||
         distanceMeters(previousPosition, latLng) >= minRoutePointDistanceMeters;
 
-      if (marker === null) {
-        marker = L.marker(latLng, {
-          opacity: gga.fixQuality === 0 ? 0.55 : 1
-        }).addTo(map);
-      } else {
-        marker.setLatLng(latLng);
-        marker.setOpacity(gga.fixQuality === 0 ? 0.55 : 1);
-      }
+      marker.setLatLng(latLng);
+      marker.setTooltipContent("SLAS位置");
 
       if (movedEnough) {
         positions.push(latLng);
@@ -331,9 +696,7 @@
         route.setLatLngs(positions);
       }
 
-      route.setStyle(gga.fixQuality === 0
-        ? { color: "#d97706", dashArray: "6 6" }
-        : { color: "blue", dashArray: null });
+      route.setStyle({ color: "blue", dashArray: null });
 
       if (followEnabled) {
         if (!hasCenteredOnPosition) {
@@ -345,9 +708,6 @@
       }
 
       result.textContent =
-        (gga.fixQuality === 0
-          ? "警告: 未測位の参考座標です。実際の現在地とは限りません。\n"
-          : "") +
         "受信更新: " + new Date().toLocaleTimeString() + "\n" +
         "UTC時刻: " + gga.utcTime + "\n" +
         "緯度: " + gga.latitude.toFixed(7) + "\n" +
@@ -549,6 +909,403 @@
       }
     });
 
+  </script>
+  <script src="snowplow.js"></script>
+  <script>
+    (function(){
+      const CELL_METERS = 2;
+      const zoneStatus = document.getElementById("mapZoneStatus");
+      const brush = document.getElementById("mapBrush");
+      const brushValue = document.getElementById("mapBrushValue");
+      const anchorLat = snowGround[0], anchorLng = snowGround[1];
+      const latStep = CELL_METERS / 111320;
+      const lngStep = CELL_METERS / (111320 * Math.cos(anchorLat * Math.PI / 180));
+      const layers = {
+        work: L.layerGroup().addTo(map),
+        dump: L.layerGroup().addTo(map)
+      };
+      const workBoundaryLayer = L.layerGroup().addTo(map);
+      const workDraftLayer = L.layerGroup().addTo(map);
+      const demoIcon = L.divIcon({
+        className: "",
+        html: '<div class="snowplow-map-pin"></div>',
+        iconSize: [28, 32],
+        iconAnchor: [14, 30]
+      });
+      const demoMarker = L.marker(snowGround, { icon: demoIcon, zIndexOffset: 1000 })
+        .addTo(map)
+        .bindTooltip("デモ除雪機");
+      window.demoSnowplowMarker = demoMarker;
+      const colors = {
+        work: { color: "#2188d8", fillOpacity: 0.3 },
+        dump: { color: "#d6a12b", fillOpacity: 0.65 }
+      };
+      const clearedColor = { color: "#2a8f4a", fillOpacity: 0.72 };
+      const painted = { work: new Map(), dump: new Map() };
+      const paintRenderer = L.canvas({ padding: 0.5 });
+      let activePaint = null;
+      let painting = false;
+      let previousPoint = null;
+      let workVertices = [];
+      let workDrawingStarted = false;
+
+      function cellAt(lat, lng) {
+        const row = Math.round((lat - anchorLat) / latStep);
+        const col = Math.round((lng - anchorLng) / lngStep);
+        return { row, col, key: row + ":" + col };
+      }
+
+      function drawCell(type, cell) {
+        const lat = anchorLat + cell.row * latStep;
+        const lng = anchorLng + cell.col * lngStep;
+        const rect = L.rectangle(
+          [[lat - latStep / 2, lng - lngStep / 2], [lat + latStep / 2, lng + lngStep / 2]],
+          { ...colors[type], renderer: paintRenderer, stroke: false }
+        );
+        layers[type].addLayer(rect);
+        painted[type].set(cell.key, { row: cell.row, col: cell.col, rect, cleared: false });
+      }
+
+      function removeCell(type, key) {
+        const cell = painted[type].get(key);
+        if (!cell) return;
+        layers[type].removeLayer(cell.rect);
+        painted[type].delete(key);
+      }
+
+      function paintCell(type, cell) {
+        if (type === "erase") {
+          if (painted.work.has(cell.key)) workBoundaryLayer.clearLayers();
+          Object.keys(painted).forEach(name => removeCell(name, cell.key));
+          return;
+        }
+        if (type === "dump") {
+          removeCell("work", cell.key);
+        } else {
+          removeCell("dump", cell.key);
+        }
+        if (!painted[type].has(cell.key)) drawCell(type, cell);
+      }
+
+      function polygonCells(points) {
+        const lats = points.map(point => point[0]);
+        const lngs = points.map(point => point[1]);
+        const rowMin = Math.floor((Math.min(...lats) - anchorLat) / latStep) - 1;
+        const rowMax = Math.ceil((Math.max(...lats) - anchorLat) / latStep) + 1;
+        const colMin = Math.floor((Math.min(...lngs) - anchorLng) / lngStep) - 1;
+        const colMax = Math.ceil((Math.max(...lngs) - anchorLng) / lngStep) + 1;
+        const result = [];
+        for (let row = rowMin; row <= rowMax; row++) {
+          const lat = anchorLat + row * latStep;
+          for (let col = colMin; col <= colMax; col++) {
+            const lng = anchorLng + col * lngStep;
+            let inside = false;
+            for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
+              const a = points[i], b = points[j];
+              if ((a[0] > lat) !== (b[0] > lat) &&
+                  lng < (b[1] - a[1]) * (lat - a[0]) / (b[0] - a[0]) + a[1]) inside = !inside;
+            }
+            if (inside) result.push({ row, col, key: row + ":" + col });
+          }
+        }
+        return result;
+      }
+
+      const finishWorkButton = document.getElementById("finishWorkArea");
+      const cancelWorkButton = document.getElementById("cancelWorkArea");
+      function clearWorkDraft() {
+        workVertices = [];
+        workDraftLayer.clearLayers();
+        finishWorkButton.disabled = true;
+      }
+
+      function addWorkVertex(latLng) {
+        const point = [latLng.lat, latLng.lng];
+        const previous = workVertices[workVertices.length - 1];
+        if (previous && map.distance(previous, point) < 0.4) return;
+        workVertices.push(point);
+        workDraftLayer.clearLayers();
+        L.polyline(workVertices, {
+          color: "#1269a5",
+          weight: 3,
+          dashArray: "6 5",
+          interactive: false
+        }).addTo(workDraftLayer);
+        workVertices.forEach(vertex => L.circleMarker(vertex, {
+          radius: 4,
+          color: "#fff",
+          weight: 2,
+          fillColor: "#1269a5",
+          fillOpacity: 1,
+          interactive: false
+        }).addTo(workDraftLayer));
+        finishWorkButton.disabled = workVertices.length < 3;
+        zoneStatus.textContent = "除雪範囲の境界を " + workVertices.length + " 点指定しました。3点以上で「範囲を確定」してください。";
+      }
+
+      function finishWorkArea() {
+        if (activePaint !== "work") return;
+        if (workVertices.length < 3) {
+          zoneStatus.textContent = "除雪範囲は3点以上の線で囲んでください。";
+          return;
+        }
+        const cells = polygonCells(workVertices);
+        if (!cells.length) {
+          zoneStatus.textContent = "除雪範囲を作れませんでした。もう少し大きく囲んでください。";
+          return;
+        }
+        if (!workDrawingStarted) {
+          painted.work.clear();
+          layers.work.clearLayers();
+          workBoundaryLayer.clearLayers();
+          workDrawingStarted = true;
+        }
+        cells.forEach(cell => paintCell("work", cell));
+        L.polygon(workVertices, {
+          color: "#1269a5",
+          weight: 2,
+          fill: false,
+          interactive: false
+        }).addTo(workBoundaryLayer);
+        clearWorkDraft();
+        syncPaint();
+      }
+
+      function currentPaint() {
+        return Object.fromEntries(Object.keys(painted).map(type => [
+          type,
+          Array.from(painted[type].values(), cell => [cell.row, cell.col])
+        ]));
+      }
+
+      function syncPaint() {
+        if (!window.setSnowMapPaint(currentPaint())) {
+          zoneStatus.textContent = "塗り分けを反映できませんでした。リセット後にもう一度お試しください。";
+          return false;
+        }
+        zoneStatus.textContent = "除雪範囲と雪置き場をシミュレーションに反映しました。";
+        return true;
+      }
+
+      window.updateSnowMapProgress = cells => {
+        const cleared = new Set(cells.map(([row, col]) => row + ":" + col));
+        painted.work.forEach((cell, key) => {
+          const isCleared = cleared.has(key);
+          if (cell.cleared === isCleared) return;
+          cell.cleared = isCleared;
+          cell.rect.setStyle(isCleared ? clearedColor : colors.work);
+        });
+      };
+
+      function setMode(mode) {
+        if (window.isSnowMapLocked()) {
+          zoneStatus.textContent = "走行中・走行後は編集できません。「リセット」を押してください。";
+          return;
+        }
+        const nextPaint = activePaint === mode ? null : mode;
+        if (nextPaint !== "work") clearWorkDraft();
+        activePaint = nextPaint;
+        document.querySelectorAll("#mapPaintTools [data-paint]").forEach(button => {
+          button.classList.toggle("on", button.dataset.paint === activePaint);
+        });
+        finishWorkButton.hidden = activePaint !== "work";
+        cancelWorkButton.hidden = activePaint !== "work";
+        const enabled = activePaint !== null;
+        map.getContainer().classList.toggle("map-painting", enabled);
+        if (enabled) {
+          map.dragging.disable();
+          map.doubleClickZoom.disable();
+          setFollowEnabled(false);
+          zoneStatus.textContent = activePaint === "work"
+            ? "地図をクリックして除雪範囲の境界を引き、「範囲を確定」を押してください。"
+            : activePaint === "erase"
+              ? "消しゴムで地図をドラッグすると、その場所の色をすべて消します。"
+              : "選択中: 雪置き場。地図をドラッグして塗ってください。";
+        } else {
+          map.dragging.enable();
+          map.doubleClickZoom.enable();
+          zoneStatus.textContent = "地図をドラッグして移動できます。色を選ぶと塗り始めます。";
+        }
+      }
+
+      function stamp(point) {
+        const center = cellAt(point.lat, point.lng);
+        const radius = Number(brush.value) / 2;
+        const reach = Math.ceil(radius / CELL_METERS + 0.5);
+        for (let dr = -reach; dr <= reach; dr++) {
+          for (let dc = -reach; dc <= reach; dc++) {
+            if (Math.hypot(dr * CELL_METERS, dc * CELL_METERS) <= radius + CELL_METERS * 0.45) {
+              const row = center.row + dr, col = center.col + dc;
+              paintCell(activePaint, { row, col, key: row + ":" + col });
+            }
+          }
+        }
+      }
+
+      function paintSegment(from, to) {
+        const distance = map.distance(from, to);
+        const steps = Math.max(1, Math.ceil(distance / Math.max(1, Number(brush.value) / 3)));
+        for (let i = 1; i <= steps; i++) {
+          const ratio = i / steps;
+          stamp(L.latLng(
+            from.lat + (to.lat - from.lat) * ratio,
+            from.lng + (to.lng - from.lng) * ratio
+          ));
+        }
+      }
+
+      const container = map.getContainer();
+      container.addEventListener("pointerdown", event => {
+        if (activePaint === "work") {
+          if (event.button !== 0 || event.target.closest(".leaflet-control")) return;
+          if (window.isSnowMapLocked()) {
+            zoneStatus.textContent = "走行中・走行後は編集できません。「リセット」を押してください。";
+            return;
+          }
+          addWorkVertex(map.mouseEventToLatLng(event));
+          event.preventDefault();
+          event.stopPropagation();
+          return;
+        }
+        if (!activePaint || event.button !== 0 || event.target.closest(".leaflet-control")) return;
+        if (window.isSnowMapLocked()) {
+          zoneStatus.textContent = "走行中・走行後は編集できません。「リセット」を押してください。";
+          return;
+        }
+        painting = true;
+        previousPoint = map.mouseEventToLatLng(event);
+        stamp(previousPoint);
+        if (container.setPointerCapture) container.setPointerCapture(event.pointerId);
+        event.preventDefault();
+      }, true);
+      container.addEventListener("pointermove", event => {
+        if (!painting) return;
+        const point = map.mouseEventToLatLng(event);
+        paintSegment(previousPoint, point);
+        previousPoint = point;
+        event.preventDefault();
+      });
+      const finishPainting = () => {
+        if (!painting) return;
+        painting = false;
+        previousPoint = null;
+        syncPaint();
+      };
+      container.addEventListener("pointerup", finishPainting);
+      container.addEventListener("pointercancel", finishPainting);
+      document.getElementById("mapPaintTools").addEventListener("click", event => {
+        const button = event.target.closest("[data-paint]");
+        if (button) setMode(button.dataset.paint);
+      });
+      finishWorkButton.addEventListener("click", finishWorkArea);
+      cancelWorkButton.addEventListener("click", () => {
+        clearWorkDraft();
+        zoneStatus.textContent = "描画中の除雪範囲を取り消しました。";
+      });
+      brush.addEventListener("input", () => {
+        brushValue.textContent = brush.value + " m";
+      });
+
+      const workArea = [[37.43370,138.88728],[37.43416,138.88728],[37.43416,138.88808],[37.43370,138.88808]];
+      const dumpArea = [[37.43372,138.88782],[37.43372,138.88802],[37.43382,138.88802],[37.43382,138.88782]];
+      function restoreDefault() {
+        if (window.isSnowMapLocked()) {
+          zoneStatus.textContent = "走行中・走行後は編集できません。「リセット」を押してください。";
+          return;
+        }
+        clearWorkDraft();
+        Object.keys(painted).forEach(type => {
+          painted[type].clear();
+          layers[type].clearLayers();
+        });
+        workBoundaryLayer.clearLayers();
+        workDrawingStarted = false;
+        polygonCells(workArea).forEach(cell => paintCell("work", cell));
+        polygonCells(dumpArea).forEach(cell => paintCell("dump", cell));
+        L.polygon(workArea, {
+          color: "#1269a5",
+          weight: 2,
+          fill: false,
+          interactive: false
+        }).addTo(workBoundaryLayer);
+        if (syncPaint()) {
+          map.setView(snowGround, 17);
+          zoneStatus.textContent = "長岡高専グラウンドの初期設定に戻しました。色を選んで範囲を塗れます。";
+        }
+      }
+
+      window.resetMapPaint = restoreDefault;
+      window.updateDemoSnowplowPosition = (x, y) => {
+        const transform = window.snowMapDemoTransform;
+        if (!transform) return;
+        const gridX = x / transform.cellSize;
+        const gridY = y / transform.cellSize;
+        const row = transform.midRow + (transform.originY - gridY) / transform.scale;
+        const col = transform.midCol + (gridX - transform.originX) / transform.scale;
+        demoMarker.setLatLng([
+          anchorLat + row * latStep,
+          anchorLng + col * lngStep
+        ]);
+      };
+      window.clearMapPaint = () => {
+        clearWorkDraft();
+        Object.keys(painted).forEach(type => {
+          painted[type].clear();
+          layers[type].clearLayers();
+        });
+        workBoundaryLayer.clearLayers();
+        workDrawingStarted = false;
+        window.snowMapDemoTransform = null;
+        window.updateSnowMapProgress([]);
+        zoneStatus.textContent = "塗り分けを消去しました。地図で除雪範囲と雪置き場を指定してください。";
+      };
+      document.getElementById("resetSnowZone").addEventListener("click", restoreDefault);
+      restoreDefault();
+    })();
+  </script>
+  <script>
+    (function(){
+      const buttons = document.querySelectorAll("#modeSwitch [data-mode]");
+      const normalControls = document.getElementById("normalModeControls");
+      const demoControls = document.getElementById("snowplowDemo");
+      const status = document.getElementById("modeStatus");
+
+      function setMode(mode) {
+        if (mode === "normal" && window.isSnowMapLocked()) {
+          status.textContent = "通常使用モードへ切り替えるには、先に除雪デモをリセットしてください。";
+          return;
+        }
+
+        const previousMode = window.operatingMode;
+        window.operatingMode = mode;
+        buttons.forEach(button => button.classList.toggle("on", button.dataset.mode === mode));
+        normalControls.hidden = mode !== "normal";
+        demoControls.hidden = mode !== "demo";
+        setFollowEnabled(mode === "normal");
+
+        if (mode === "demo") {
+          if (previousMode === "normal") window.resetMapPaint();
+          positions.length = 0;
+          route.setLatLngs(positions);
+          route.setStyle({ color: "blue", dashArray: null });
+          marker.setLatLng(snowGround).setTooltipContent("SLAS位置（未受信）");
+          if (!map.hasLayer(window.demoSnowplowMarker)) window.demoSnowplowMarker.addTo(map);
+          window.demoSnowplowMarker.setLatLng(snowGround);
+          hasCenteredOnPosition = false;
+          map.stop();
+          map.setView(snowGround, 17);
+          status.textContent = "デモモード: 長岡高専グラウンドを除雪します。SLAS受信機は不要です。";
+        } else {
+          if (map.hasLayer(window.demoSnowplowMarker)) map.removeLayer(window.demoSnowplowMarker);
+          if (positions.length) map.setView(positions[positions.length - 1], 17);
+          status.textContent = "通常使用モード: SLAS受信機を接続すると現在地と移動経路を表示します。";
+        }
+        setTimeout(() => map.invalidateSize(), 0);
+      }
+
+      buttons.forEach(button => button.addEventListener("click", () => setMode(button.dataset.mode)));
+      setMode("demo");
+    })();
   </script>
 
 </body>
