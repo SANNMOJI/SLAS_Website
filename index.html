@@ -15,14 +15,71 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
   <style>
+    html {
+      background: #000;
+    }
+
     body {
       font-family: sans-serif;
       margin: 20px;
-      background: #f5f6f8;
+      position: relative;
+      isolation: isolate;
+      background: #000;
+      color: #f5f5f5;
+    }
+
+    body::before,
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background-repeat: repeat;
+    }
+
+    body::before {
+      opacity: 0.72;
+      background-image:
+        radial-gradient(2.25px 2.25px at 24px 38px, #fff 98%, transparent),
+        radial-gradient(3px 3px at 83px 117px, #fff 98%, transparent),
+        radial-gradient(1.5px 1.5px at 146px 72px, #fff 98%, transparent);
+      background-size: 190px 230px, 270px 310px, 340px 390px;
+      animation: snowfall-slow 24s linear infinite;
+    }
+
+    body::after {
+      opacity: 0.48;
+      background-image:
+        radial-gradient(3px 3px at 45px 90px, #fff 98%, transparent),
+        radial-gradient(1.5px 1.5px at 128px 34px, #fff 98%, transparent),
+        radial-gradient(2.25px 2.25px at 76px 174px, #fff 98%, transparent);
+      background-size: 230px 280px, 320px 360px, 410px 460px;
+      animation: snowfall-fast 16s linear infinite;
+    }
+
+    @keyframes snowfall-slow {
+      to {
+        background-position: 0 230px, 0 310px, 0 390px;
+      }
+    }
+
+    @keyframes snowfall-fast {
+      to {
+        background-position: 0 280px, 0 360px, 0 460px;
+      }
     }
 
     h1 {
-      font-size: 25px;
+      margin: 12px 0 8px;
+      font-size: 36px;
+      text-align: center;
+    }
+
+    h1 + p {
+      margin: 0 0 20px;
+      font-size: 18px;
+      text-align: center;
     }
 
     button {
@@ -45,23 +102,52 @@
       height: 500px;
       margin-top: 20px;
       border-radius: 8px;
+      border: 1px solid #444;
     }
 
     #result {
-      background: white;
+      background: #161616;
       padding: 15px;
       border-radius: 8px;
+      border: 1px solid #444;
       line-height: 1.8;
       white-space: pre-wrap;
     }
 
     #log {
-      background: #222;
+      background: #111;
       color: #8df58d;
       padding: 12px;
       height: 100px;
       overflow-y: auto;
       font-size: 12px;
+      border: 1px solid #333;
+    }
+
+    @media (max-width: 600px) {
+      body {
+        margin: 14px;
+      }
+
+      h1 {
+        font-size: 30px;
+      }
+
+      h1 + p {
+        font-size: 16px;
+      }
+
+      #map {
+        height: min(60vh, 500px);
+        min-height: 320px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      body::before,
+      body::after {
+        animation: none;
+      }
     }
   </style>
 </head>
